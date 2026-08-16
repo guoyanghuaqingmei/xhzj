@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>雷音破韧恢复测试 · 星骸战纪</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0a0d2a;
+      color: #e0e6ff;
+      font-family: "Consolas", "PingFang SC", "Microsoft YaHei", monospace;
+      padding: 20px;
+      line-height: 1.6;
+    }
+    h1 {
+      color: #ffd700;
+      border-bottom: 2px solid #4a6fd9;
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+    }
+    .summary {
+      background: #1a1f3a;
+      border: 2px solid #4a6fd9;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    .summary.pass { color: #4caf50; border-color: #4caf50; }
+    .summary.fail { color: #f44336; border-color: #f44336; }
+    .test-section {
+      background: #141829;
+      border-left: 4px solid #4a6fd9;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+    }
+    .test-section h3 {
+      color: #87cefa;
+      margin-bottom: 8px;
+    }
+    .check {
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    .check.pass { background: rgba(76,175,80,0.15); color: #4caf50; }
+    .check.fail { background: rgba(244,67,54,0.15); color: #f44336; }
+    pre {
+      background: #0d1020;
+      padding: 8px 12px;
+      border-radius: 4px;
+      overflow-x: auto;
+      font-size: 13px;
+      color: #b8d4ff;
+    }
+    .state-display {
+      display: inline-block;
+      background: #0d1020;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 13px;
+      margin: 4px 0;
+      color: #ffd700;
+    }
+    .btn-restart {
+      background: #4a6fd9;
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      font-size: 14px;
+      cursor: pointer;
+      border-radius: 4px;
+      margin-top: 12px;
+    }
+    .btn-restart:hover { background: #1e3a8a; }
+  </style>
+</head>
+<body>
+  <h1>⚡ 雷音破韧后敌人韧条恢复测试</h1>
+  <div id="summary" class="summary">运行中...</div>
+  <div id="results"></div>
+  <button class="btn-restart" onclick="location.reload()">重新运行测试</button>
+
+  <script>
+    // ============ 模拟敌人 ============
+    function createEnemy(name, maxToughness) {
+      return {
+        uid: `enemy_${name}`,
+        name,
+        hp: 10000,
+        maxHp: 10000,
+        toughness: maxToughness,
+        maxToughness,
+        isBroken: false,
+        stunTurns: 0,
+        alive: true,
+      };
+    }
+
+    // ============ 模拟雷音 ============
+    const leiyin = {
+      name: '雷音',
+      school: 'break',
+      atk: 18,
+      breakPower: 50,
+      damageMul: 1.0,
+    };
+    const leiyinBasic = {
+      name: '电光刺', type: 'basic',
+      damageMul: 12.0, breakMul: 1.5, breakDmgMul: 20.0,
+      dotStackAdd: 0, healRatio: 0, shieldRatio: 0,
+    };
+
+    // ============ 模拟 DamageEngine.calcBreakDamage ============
+    function calcBreakDamage(source, target, skill) {
+      if (!skill.breakMul || skill.breakMul <= 0) {
+        return { toughReduce: 0, willBreak: false, weakFactor: 1.0 };
+      }
+      let toughReduce = (source.breakPower || 0) * skill.breakMul;
+      toughReduce = Math.round(toughReduce);
+      const willBreak = !target.isBroken && (target.toughness - toughReduce <= 0);
+      return { toughReduce, willBreak, weakFactor: 1.0 };
+    }
+
+    // ============ 模拟 _applySkillEffect 破韧段 ============
+    function applySkillBreak(tank, target, skill) {
+      const log = [];
+      if (skill.breakMul > 0) {
+        const breakResult = calcBreakDamage(tank, target, skill);
+        const prevTough = target.toughness;
+        target.toughness -= breakResult.toughReduce;
+        log.push(`削韧：${prevTough}→${target.toughness} toughReduce=${breakResult.toughReduce} willBreak=${breakResult.willBreak}`);
+
+        if (breakResult.willBreak) {
+          target.isBroken = true;
+          target.stunTurns = 1;
+          log.push(`⚡ 破韧触发！isBroken=true, stunTurns=1, toughness=${target.toughness}`);
+        }
+      }
+      return log;
+    }
+
+    // ============ 模拟 _preActionEnemy（含修复后的韧条恢复） ============
+    function preActionEnemy(enemy) {
+      const log = [];
+      if (!enemy || !enemy.alive) {
+        log.push('敌人已死，跳过');
+        return { skip: true, log };
+      }
+      if (enemy.stunTurns > 0) {
+        log.push(`${enemy.name} 被破韧眩晕！stunTurns=${enemy.stunTurns}→${enemy.stunTurns - 1}，跳过行动`);
+        enemy.stunTurns -= 1;
+        return { skip: true, log };
+      }
+      // ★修复点：眩晕结束后敌人恢复韧性，重置 isBroken
+      if (enemy.isBroken) {
+        const prevTough = enemy.toughness;
+        enemy.toughness = enemy.maxToughness;
+        enemy.isBroken = false;
+        log.push(`🔧 [韧条恢复] ${enemy.name} 行动前恢复韧性：toughness ${prevTough}→${enemy.toughness}/${enemy.maxToughness} isBroken=true→false`);
+      }
+      log.push(`${enemy.name} 进入行动 韧性=${enemy.toughness}/${enemy.maxToughness} isBroken=${enemy.isBroken}`);
+      return { skip: false, log };
+    }
+
+    function stateStr(e) {
+      return `HP=${e.hp}/${e.maxHp} 韧性=${e.toughness}/${e.maxToughness} isBroken=${e.isBroken} stunTurns=${e.stunTurns}`;
+    }
+
+    // ============ 渲染辅助 ============
+    const resultsEl = document.getElementById('results');
+    const summaryEl = document.getElementById('summary');
+    const checks = [];
+
+    function addSection(title, logs, check) {
+      const div = document.createElement('div');
+      div.className = 'test-section';
+      div.innerHTML = `<h3>${title}</h3><pre>${logs.join('\n')}</pre>`;
+      if (check) {
+        const c = document.createElement('div');
+        c.className = `check ${check.pass ? 'pass' : 'fail'}`;
+        c.textContent = `${check.pass ? '✅ PASS' : '❌ FAIL'} ${check.desc}`;
+        div.appendChild(c);
+        checks.push(check.pass);
+      }
+      resultsEl.appendChild(div);
+    }
+
+    function addState(label, enemy) {
+      const div = document.createElement('div');
+      div.className = 'test-section';
+      div.innerHTML = `<h3>${label}</h3><span class="state-display">${stateStr(enemy)}</span>`;
+      resultsEl.appendChild(div);
+    }
+
+    // ============ 测试主流程 ============
+    function runTest() {
+      // 场景：mobA 韧性75，雷音 breakPower=50 × breakMul=1.5 = 75 → 一次破韧
+      const enemy = createEnemy('mobA', 75);
+
+      addState('初始状态', enemy);
+
+      // 步骤1：雷音普攻破韧
+      const logs1 = applySkillBreak(leiyin, enemy, leiyinBasic);
+      const pass1 = enemy.isBroken === true && enemy.stunTurns === 1 && enemy.toughness === 0;
+      addSection('步骤1：雷音普攻（应一次破韧）', logs1, {
+        pass: pass1,
+        desc: `验证破韧设置：isBroken=${enemy.isBroken}(期望true) stunTurns=${enemy.stunTurns}(期望1) toughness=${enemy.toughness}(期望0)`
+      });
+
+      // 步骤2：敌人下次行动 → 眩晕跳过
+      const r2 = preActionEnemy(enemy);
+      const pass2 = r2.skip === true && enemy.stunTurns === 0 && enemy.isBroken === true;
+      addSection('步骤2：敌人行动（应眩晕跳过）', r2.log, {
+        pass: pass2,
+        desc: `验证眩晕跳过：skip=${r2.skip}(期望true) stunTurns=${enemy.stunTurns}(期望0，已扣减) isBroken=${enemy.isBroken}(期望true，未恢复)`
+      });
+
+      // 步骤3：敌人再次行动 → 韧条恢复
+      const r3 = preActionEnemy(enemy);
+      const pass3 = r3.skip === false && enemy.isBroken === false && enemy.toughness === enemy.maxToughness;
+      addSection('步骤3：敌人再次行动（应恢复韧条）', r3.log, {
+        pass: pass3,
+        desc: `验证韧条恢复：skip=${r3.skip}(期望false) isBroken=${enemy.isBroken}(期望false) toughness=${enemy.toughness}(期望${enemy.maxToughness})`
+      });
+
+      // 步骤4：再次破韧，验证循环
+      const logs4 = applySkillBreak(leiyin, enemy, leiyinBasic);
+      const pass4 = enemy.isBroken === true && enemy.stunTurns === 1;
+      addSection('步骤4：雷音再次普攻（应能再次破韧）', logs4, {
+        pass: pass4,
+        desc: `验证二次破韧：isBroken=${enemy.isBroken}(期望true) stunTurns=${enemy.stunTurns}(期望1)`
+      });
+
+      // 步骤5：再走一遍恢复循环
+      const r5a = preActionEnemy(enemy);
+      const r5b = preActionEnemy(enemy);
+      const pass5 = enemy.isBroken === false && enemy.toughness === enemy.maxToughness;
+      addSection('步骤5：再走一遍恢复循环（眩晕→恢复）', [...r5a.log, ...r5b.log], {
+        pass: pass5,
+        desc: `验证第二次恢复：isBroken=${enemy.isBroken}(期望false) toughness=${enemy.toughness}(期望${enemy.maxToughness})`
+      });
+
+      // 总体结果
+      const allPass = checks.every(p => p);
+      summaryEl.className = `summary ${allPass ? 'pass' : 'fail'}`;
+      summaryEl.textContent = allPass
+        ? `✅ 全部测试通过（${checks.length}/${checks.length}）`
+        : `❌ 存在失败（${checks.filter(p => p).length}/${checks.length} 通过）`;
+    }
+
+    window.addEventListener('load', runTest);
+  </script>
+</body>
+</html>

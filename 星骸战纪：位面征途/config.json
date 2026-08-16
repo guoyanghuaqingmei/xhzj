@@ -1,0 +1,48 @@
+{
+  "version": "7.1.0",
+  "designResolution": { "w": 1280, "h": 720 },
+
+  "gameMeta": {
+    "_comment": "v7 定名（2026-08-15）：正式游戏名+渐变色配置，用于 Splash/主菜单标题/Browser 标签页 title",
+    "titleMain": "星骸战纪",
+    "titleSub": "位面征途",
+    "titleFull": "星骸战纪：位面征途",
+    "splashStartText": "按任意键开始",
+    "titleGradientStops": "#f0f8ff,#87cefa,#4a6fd9,#1e3a8a",
+    "titleStrokeGradientStops": "#a0c4ff,#6ba3ff,#3a5fcd",
+    "titleGlowColor": "#87cefa",
+    "nameDate": "2026-08-15",
+    "formerCodeName": "肉鸽坦克大战"
+  },
+
+  "splashTimingMs": {
+    "_comment": "§8.1 启动页演出时间轴（加速模式不作用于 Splash，为固定爽感流程）",
+    "blackScreenEnd": 1200,
+    "titleFadeAt": 1200,
+    "titleFadeDur": 1200,
+    "shineSweepAt": 2400,
+    "shineSweepDur": 300,
+    "subtitleFadeAt": 2700,
+    "subtitleFadeDur": 400,
+    "startPromptAt": 3100,
+    "skippableAt": 3500,
+    "autoJumpAt": 8000
+  },
+
+  "fx_feel": {
+    "_comment": "占位：Splash 独立演出，战斗相关 fx_feel 详见设计文档 §11 完整版",
+    "floatingTextSpeed": 1.5,
+    "betweenActionsDelayMs": 300
+  },
+
+  "darkMode": {
+    "_comment": "v7 新增 · §8.1 暗黑模式特殊高亮效果参数（prefers-color-scheme: dark 时生效）",
+    "titleGlowBoost": 1.6,
+    "starBrightnessBoost": 1.4,
+    "bgGlowAlpha": 0.12,
+    "buttonShineDurationMs": 4000,
+    "primaryPulseDurationMs": 2800,
+    "starPulseDurationMs": 2200,
+    "barShineDurationMs": 2500
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "_meta": {
+    "_comment": "§5 位面与关卡结构 · 3 位面 × 8 关 = 24 关",
+    "version": "7.1.0",
+    "docRef": "设计文档.md §5.1 / §5.2 / §5.4 / §7.6.1",
+    "actionLimits": { "normal": 30, "advanced": 40, "bossPerPhase": 25 }
+  },
+
+  "planes": [
+    {
+      "id": 1,
+      "name": "晨星之野",
+      "theme": "晨光、青草地、浮空岛",
+      "bossId": "boss_plane1",
+      "bossName": "赤棘领·焰",
+      "bossPhaseCount": 2,
+      "stages": [
+        {
+          "stageId": "1-1", "plane": 1, "stage": 1, "type": "normal", "actionLimit": 30,
+          "desc": "晨光初临，铁锈哨兵游弋于浮空岛之间。",
+          "waves": [ { "enemies": [ { "ref": "mobA" } ] } ]
+        },
+        {
+          "stageId": "1-2", "plane": 1, "stage": 2, "type": "normal", "actionLimit": 30,
+          "desc": "尘砂游击兵混入阵列，试探入侵者。",
+          "waves": [ { "enemies": [ { "ref": "mobA" }, { "ref": "mobB" } ] } ]
+        },
+        {
+          "stageId": "1-3", "plane": 1, "stage": 3, "type": "normal", "actionLimit": 30,
+          "desc": "三敌齐至，灰橙军团初次压力测试。",
+          "waves": [ { "enemies": [ { "ref": "mobA" }, { "ref": "mobA" }, { "ref": "mobB" } ] } ]
+        },
+        {
+          "stageId": "1-4", "plane": 1, "stage": 4, "type": "elite", "actionLimit": 40,
+          "desc": "双波次精英：紫晶星晶先遣探路，绿毒腐藤守卫官殿后。",
+          "waves": [
+            { "enemies": [ { "ref": "eliteWave1" }, { "ref": "eliteWave1" } ] },
+            { "enemies": [ { "ref": "elite" } ] }
+          ]
+        },
+        {
+          "stageId": "1-5", "plane": 1, "stage": 5, "type": "advanced", "actionLimit": 40,
+          "desc": "进阶关：单波腐藤守卫官，高韧性考验。",
+          "waves": [ { "enemies": [ { "ref": "elite" } ] } ]
+        },
+        {
+          "stageId": "1-6", "plane": 1, "stage": 6, "type": "advanced", "actionLimit": 40,
+          "desc": "进阶关：双晶星先遣高速夹击。",
+          "waves": [ { "enemies": [ { "ref": "eliteWave1" }, { "ref": "eliteWave1" } ] } ]
+        },
+        {
+          "stageId": "1-7", "plane": 1, "stage": 7, "type": "elite", "actionLimit": 40,
+          "desc": "双波次精英：终极考验，通往红棘领主之路。",
+          "waves": [
+            { "enemies": [ { "ref": "eliteWave1" }, { "ref": "eliteWave1" } ] },
+            { "enemies": [ { "ref": "elite" } ] }
+          ]
+        },
+        {
+          "stageId": "1-8", "plane": 1, "stage": 8, "type": "boss", "actionLimit": 25,
+          "desc": "位面 1 Boss：赤棘领·焰，红黑尖刺坦克，2 管血。",
+          "waves": [ { "enemies": [ { "ref": "boss_plane1" } ] } ],
+          "bossPhaseCount": 2
+        }
+      ]
+    },
+
+    {
+      "id": 2,
+      "name": "暮霭之渊",
+      "theme": "暮色、深海星空、星云",
+      "bossId": "boss_plane2",
+      "bossName": "浴血暴君·赫墨斯",
+      "bossPhaseCount": 2,
+      "stages": [
+        {
+          "stageId": "2-1", "plane": 2, "stage": 1, "type": "normal", "actionLimit": 30,
+          "desc": "暮色降临，深海铁锈哨兵浮现。",
+          "waves": [ { "enemies": [ { "ref": "mobA" }, { "ref": "mobB" } ] } ]
+        },
+        {
+          "stageId": "2-2", "plane": 2, "stage": 2, "type": "normal", "actionLimit": 30,
+          "desc": "尘砂游击兵在星云间骚扰。",
+          "waves": [ { "enemies": [ { "ref": "mobB" }, { "ref": "mobB" } ] } ]
+        },
+        {
+          "stageId": "2-3", "plane": 2, "stage": 3, "type": "normal", "actionLimit": 30,
+          "desc": "三敌阵列，灰橙攻势升级。",
+          "waves": [ { "enemies": [ { "ref": "mobA" }, { "ref": "mobB" }, { "ref": "mobB" } ] } ]
+        },
+        {
+          "stageId": "2-4", "plane": 2, "stage": 4, "type": "elite", "actionLimit": 40,
+          "desc": "双波次精英：暮霭星晶先遣 + 腐藤守卫官。",
+          "waves": [
+            { "enemies": [ { "ref": "eliteWave1" }, { "ref": "eliteWave1" } ] },
+            { "enemies": [ { "ref": "elite" } ] }
+          ]
+        },
+        {
+          "stageId": "2-5", "plane": 2, "stage": 5, "type": "advanced", "actionLimit": 40,
+          "desc": "进阶关：单波强化腐藤守卫官。",
+          "waves": [ { "enemies": [ { "ref": "elite" } ] } ]
+        },
+        {
+          "stageId": "2-6", "plane": 2, "stage": 6, "type": "advanced", "actionLimit": 40,
+          "desc": "进阶关：三晶星先遣围攻。",
+          "waves": [ { "enemies": [ { "ref": "eliteWave1" }, { "ref": "eliteWave1" }, { "ref": "eliteWave1" } ] } ]
+        },
+        {
+          "stageId": "2-7", "plane": 2, "stage": 7, "type": "elite", "actionLimit": 40,
+          "desc": "双波次精英：通往浴血暴君。",
+          "waves": [
+            { "enemies": [ { "ref": "eliteWave1" }, { "ref": "eliteWave1" } ] },
+            { "enemies": [ { "ref": "elite" } ] }
+          ]
+        },
+        {
+          "stageId": "2-8", "plane": 2, "stage": 8, "type": "boss", "actionLimit": 25,
+          "desc": "位面 2 Boss：浴血暴君·赫墨斯，红黑巨型血钢坦克，2 管血。",
+          "waves": [ { "enemies": [ { "ref": "boss_plane2" } ] } ],
+          "bossPhaseCount": 2
+        }
+      ]
+    },
+
+    {
+      "id": 3,
+      "name": "终焉之座",
+      "theme": "黑洞、破碎星座、终末感",
+      "bossId": "boss_plane3",
+      "bossName": "终焉棘皇·湮灭",
+      "bossPhaseCount": 3,
+      "stages": [
+        {
+          "stageId": "3-1", "plane": 3, "stage": 1, "type": "normal", "actionLimit": 30,
+          "desc": "破碎星座边缘，铁锈哨兵潜伏。",
+          "waves": [ { "enemies": [ { "ref": "mobA" }, { "ref": "mobB" }, { "ref": "mobB" } ] } ]
+        },
+        {
+          "stageId": "3-2", "plane": 3, "stage": 2, "type": "normal", "actionLimit": 30,
+          "desc": "终末感弥漫，灰橙敌人数量上升。",
+          "waves": [ { "enemies": [ { "ref": "mobA" }, { "ref": "mobA" }, { "ref": "mobB" } ] } ]
+        },
+        {
+          "stageId": "3-3", "plane": 3, "stage": 3, "type": "normal", "actionLimit": 30,
+          "desc": "三敌齐至，终焉前奏。",
+          "waves": [ { "enemies": [ { "ref": "mobA" }, { "ref": "mobB" }, { "ref": "mobB" } ] } ]
+        },
+        {
+          "stageId": "3-4", "plane": 3, "stage": 4, "type": "elite", "actionLimit": 40,
+          "desc": "双波次精英：虚空星晶先遣 + 腐藤守卫官。",
+          "waves": [
+            { "enemies": [ { "ref": "eliteWave1" }, { "ref": "eliteWave1" } ] },
+            { "enemies": [ { "ref": "elite" } ] }
+          ]
+        },
+        {
+          "stageId": "3-5", "plane": 3, "stage": 5, "type": "advanced", "actionLimit": 40,
+          "desc": "进阶关：单波高阶腐藤守卫官。",
+          "waves": [ { "enemies": [ { "ref": "elite" } ] } ]
+        },
+        {
+          "stageId": "3-6", "plane": 3, "stage": 6, "type": "advanced", "actionLimit": 40,
+          "desc": "进阶关：星晶先遣 + 守卫官精英群围攻。",
+          "waves": [ { "enemies": [ { "ref": "eliteWave1" }, { "ref": "eliteWave1" }, { "ref": "elite" } ] } ]
+        },
+        {
+          "stageId": "3-7", "plane": 3, "stage": 7, "type": "elite", "actionLimit": 40,
+          "desc": "双波次精英：通往终焉棘皇。",
+          "waves": [
+            { "enemies": [ { "ref": "eliteWave1" }, { "ref": "eliteWave1" } ] },
+            { "enemies": [ { "ref": "elite" }, { "ref": "eliteWave1" } ] }
+          ]
+        },
+        {
+          "stageId": "3-8", "plane": 3, "stage": 8, "type": "boss", "actionLimit": 25,
+          "desc": "终局 Boss：终焉棘皇·湮灭，红黑尖刺血红核心，3 管血。",
+          "waves": [ { "enemies": [ { "ref": "boss_plane3" } ] } ],
+          "bossPhaseCount": 3
+        }
+      ]
+    }
+  ],
+
+  "shopRefreshPrice": [1, 1, 2],
+  "shopSize": 3,
+  "maxLock": 1
+}

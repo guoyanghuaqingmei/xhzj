@@ -1,0 +1,575 @@
+/* ==========================================================================
+   主菜单响应式样式（§8.2）
+   架构决策：Canvas 绘制背景动画+标题，DOM 叠加层绘制可交互按钮
+   原因：纯 Canvas 按钮在 letterbox 缩放后无法保证移动端 ≥48px 触摸区域
+   ========================================================================== */
+
+.main-menu-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;         /* 容器不拦截，让子元素自行声明 */
+  z-index: 10;
+}
+
+/* ---- 等级 HUD（右上角） ---- */
+.mm-level-hud {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(20,25,55,0.85), rgba(30,40,80,0.7));
+  border: 1px solid rgba(135,206,250,0.3);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  touch-action: manipulation;
+}
+.mm-level-hud:hover {
+  border-color: rgba(135,206,250,0.7);
+  box-shadow: 0 0 16px rgba(135,206,250,0.2);
+}
+.mm-level-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #87cefa;
+  font-family: "PingFang SC", sans-serif;
+}
+.mm-level-star {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  background: radial-gradient(circle, #f0f8ff 20%, #87cefa 60%, #4a6fd9 100%);
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.mm-level-bar {
+  width: 140px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255,255,255,0.12);
+  overflow: hidden;
+}
+.mm-level-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #4a6fd9 0%, #6ba3ff 50%, #87cefa 100%);
+  transition: width 0.4s ease;
+}
+.mm-level-text {
+  font-size: 11px;
+  color: rgba(207,216,255,0.7);
+  font-family: "PingFang SC", sans-serif;
+}
+
+/* ---- 按钮容器 ---- */
+.mm-buttons {
+  position: absolute;
+  display: flex;
+  pointer-events: auto;         /* 按钮区域可交互 */
+}
+
+/* ---- 按钮基础样式（水晶质感） ---- */
+.mm-btn {
+  position: relative;
+  overflow: hidden;              /* 裁剪 ::after 流光效果，防止溢出圆角 */
+  border: 2px solid rgba(107,163,255,0.45);
+  border-radius: 12px;
+  background: linear-gradient(180deg,
+    rgba(15,25,55,0.88) 0%,
+    rgba(8,18,41,0.92) 100%);
+  color: #e8f4ff;
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  box-shadow:
+    0 4px 16px rgba(0,0,0,0.4),
+    inset 0 1px 0 rgba(255,255,255,0.15);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  touch-action: manipulation;   /* 防止移动端双击缩放 */
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  outline: none;
+}
+.mm-btn:hover,
+.mm-btn:active,
+.mm-btn:focus-visible {
+  transform: translateY(-2px);
+  border-color: rgba(135,206,250,0.8);
+  box-shadow:
+    0 8px 24px rgba(107,163,255,0.3),
+    0 0 20px rgba(135,206,250,0.2),
+    inset 0 1px 0 rgba(255,255,255,0.2);
+}
+.mm-btn:active {
+  transform: translateY(0);     /* 触摸按下时回到原位 */
+}
+
+/* 主按钮（开始游戏）月光蓝高亮 */
+.mm-btn-primary {
+  background: linear-gradient(180deg,
+    rgba(135,206,250,0.22) 0%,
+    rgba(74,111,217,0.16) 100%);
+  border-color: rgba(135,206,250,0.65);
+  color: #87cefa;
+}
+.mm-btn-primary:hover,
+.mm-btn-primary:active,
+.mm-btn-primary:focus-visible {
+  border-color: rgba(135,206,250,1);
+  box-shadow:
+    0 8px 24px rgba(135,206,250,0.3),
+    0 0 24px rgba(135,206,250,0.2),
+    inset 0 1px 0 rgba(255,255,255,0.2);
+}
+
+/* 继续游戏按钮（翡翠绿，区别于主按钮） */
+.mm-btn-continue {
+  background: linear-gradient(180deg,
+    rgba(72,207,173,0.22) 0%,
+    rgba(34,184,148,0.16) 100%);
+  border-color: rgba(72,207,173,0.65);
+  color: #48cfa9;
+}
+.mm-btn-continue:hover,
+.mm-btn-continue:active,
+.mm-btn-continue:focus-visible {
+  border-color: rgba(72,207,173,1);
+  box-shadow:
+    0 8px 24px rgba(72,207,173,0.3),
+    0 0 24px rgba(72,207,173,0.2),
+    inset 0 1px 0 rgba(255,255,255,0.2);
+}
+
+/* 徽标数字（成就按钮） */
+.mm-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(107,142,255,0.25);
+  border: 1px solid rgba(107,142,255,0.4);
+  font-size: 0.75em;
+  color: #a0c4ff;
+  font-weight: 500;
+}
+
+/* ---- 底部版本号 ---- */
+.mm-footer {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  color: rgba(207,216,255,0.4);
+  font-family: "PingFang SC", monospace;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   响应式断点
+   ============================================================ */
+
+/* ---- 桌面端（≥768px）：右侧纵向 4 按钮 ---- */
+@media (min-width: 768px) {
+  .mm-buttons {
+    right: 8%;
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column;
+    gap: 16px;
+    width: 280px;
+  }
+  .mm-btn {
+    height: 64px;               /* 桌面端 64px 高，远超 48px 最小触摸区 */
+    font-size: 20px;
+    width: 100%;
+  }
+  .mm-level-hud {
+    top: 24px;
+    right: 32px;
+  }
+}
+
+/* ---- 平板端（481px–767px）：右侧纵向，按钮稍窄 ---- */
+@media (min-width: 481px) and (max-width: 767px) {
+  .mm-buttons {
+    right: 5%;
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column;
+    gap: 14px;
+    width: 240px;
+  }
+  .mm-btn {
+    height: 56px;               /* ≥48px 触摸目标 */
+    font-size: 18px;
+    width: 100%;
+  }
+  .mm-level-hud {
+    top: 16px;
+    right: 16px;
+    padding: 8px 12px;
+  }
+  .mm-level-bar {
+    width: 100px;
+  }
+}
+
+/* ---- 移动端竖屏（≤480px）：底部纵向全宽堆叠 ---- */
+@media (max-width: 480px) {
+  .mm-buttons {
+    left: 4%;
+    right: 4%;
+    bottom: 5%;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .mm-btn {
+    height: 52px;               /* ≥48px 触摸目标（Apple HIG + Material Design） */
+    font-size: 17px;
+    width: 100%;
+  }
+  .mm-level-hud {
+    top: 12px;
+    right: 12px;
+    padding: 6px 10px;
+  }
+  .mm-level-badge {
+    font-size: 15px;
+  }
+  .mm-level-bar {
+    width: 80px;
+  }
+  .mm-level-text {
+    font-size: 10px;
+  }
+  .mm-footer {
+    font-size: 10px;
+    bottom: 4px;
+  }
+}
+
+/* ---- 移动端横屏（高度≤500px）：底部横向 2×2 网格 ---- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .mm-buttons {
+    left: 50%;
+    bottom: 5%;
+    transform: translateX(-50%);
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 90%;
+    max-width: 600px;
+  }
+  .mm-btn {
+    height: 48px;               /* 恰好 48px 触摸目标 */
+    font-size: 16px;
+    flex: 1 1 calc(50% - 4px);  /* 2 列网格 */
+    min-width: 140px;
+  }
+  .mm-level-hud {
+    top: 8px;
+    right: 12px;
+    padding: 4px 10px;
+  }
+  .mm-level-badge {
+    font-size: 14px;
+  }
+  .mm-level-bar {
+    width: 70px;
+  }
+}
+
+/* ---- 可访问性：减少动效 ---- */
+@media (prefers-reduced-motion: reduce) {
+  .mm-btn,
+  .mm-level-hud {
+    transition: none;
+  }
+  .mm-btn:hover,
+  .mm-btn:active {
+    transform: none;
+  }
+}
+
+/* ============================================================
+   暗黑模式特殊高亮效果（v7 新增）
+   检测系统 prefers-color-scheme: dark
+   在月亮蓝系基础上增强：流光边框、脉冲呼吸、星标发光、进度条流光
+   ============================================================ */
+
+@media (prefers-color-scheme: dark) {
+
+  /* 按钮月光流光扫过效果 */
+  .mm-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+    background: linear-gradient(110deg,
+      transparent 0%,
+      transparent 35%,
+      rgba(135,206,250,0.18) 50%,
+      transparent 65%,
+      transparent 100%
+    );
+    background-size: 250% 100%;
+    background-position: 150% 0;
+    animation: mm-dark-shine 4s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes mm-dark-shine {
+    0%   { background-position: 150% 0; }
+    50%  { background-position: -50% 0; }
+    100% { background-position: 150% 0; }
+  }
+
+  /* 主按钮（开始游戏）月光蓝脉冲呼吸 */
+  .mm-btn-primary {
+    animation: mm-dark-pulse 2.8s ease-in-out infinite;
+  }
+  .mm-btn-continue {
+    animation: mm-dark-pulse-continue 2.8s ease-in-out infinite;
+  }
+
+  @keyframes mm-dark-pulse {
+    0%, 100% {
+      box-shadow:
+        0 4px 16px rgba(0,0,0,0.5),
+        0 0 8px rgba(135,206,250,0.15),
+        inset 0 1px 0 rgba(255,255,255,0.15);
+      border-color: rgba(135,206,250,0.5);
+    }
+    50% {
+      box-shadow:
+        0 8px 32px rgba(0,0,0,0.6),
+        0 0 28px rgba(135,206,250,0.45),
+        0 0 48px rgba(135,206,250,0.15),
+        inset 0 1px 0 rgba(255,255,255,0.25);
+      border-color: rgba(135,206,250,0.9);
+    }
+  }
+
+  @keyframes mm-dark-pulse-continue {
+    0%, 100% {
+      box-shadow:
+        0 4px 16px rgba(0,0,0,0.5),
+        0 0 8px rgba(72,207,173,0.15),
+        inset 0 1px 0 rgba(255,255,255,0.15);
+      border-color: rgba(72,207,173,0.5);
+    }
+    50% {
+      box-shadow:
+        0 8px 32px rgba(0,0,0,0.6),
+        0 0 28px rgba(72,207,173,0.45),
+        0 0 48px rgba(72,207,173,0.15),
+        inset 0 1px 0 rgba(255,255,255,0.25);
+      border-color: rgba(72,207,173,0.9);
+    }
+  }
+
+  /* 等级 HUD 边框月光增强 */
+  .mm-level-hud {
+    border-color: rgba(135,206,250,0.5);
+    box-shadow:
+      0 0 12px rgba(135,206,250,0.12),
+      inset 0 0 8px rgba(135,206,250,0.05);
+  }
+
+  /* 等级星标脉冲发光 */
+  .mm-level-star {
+    animation: mm-dark-star-pulse 2.2s ease-in-out infinite;
+  }
+
+  @keyframes mm-dark-star-pulse {
+    0%, 100% {
+      filter: drop-shadow(0 0 2px rgba(135,206,250,0.4));
+      transform: scale(1);
+    }
+    50% {
+      filter: drop-shadow(0 0 8px rgba(135,206,250,0.9)) drop-shadow(0 0 14px rgba(74,111,217,0.4));
+      transform: scale(1.15);
+    }
+  }
+
+  /* 进度条流光 */
+  .mm-level-bar {
+    position: relative;
+  }
+  .mm-level-bar-fill {
+    position: relative;
+    overflow: hidden;
+  }
+  .mm-level-bar-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(255,255,255,0.5) 50%,
+      transparent 100%
+    );
+    transform: translateX(-100%);
+    animation: mm-dark-bar-shine 2.5s ease-in-out infinite;
+  }
+
+  @keyframes mm-dark-bar-shine {
+    0%   { transform: translateX(-100%); }
+    50%  { transform: translateX(100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  /* 按钮文字月光蓝微光 */
+  .mm-btn {
+    text-shadow: 0 0 6px rgba(135,206,250,0.3);
+  }
+  .mm-btn-primary {
+    text-shadow: 0 0 10px rgba(135,206,250,0.5);
+  }
+  .mm-btn-continue {
+    text-shadow: 0 0 10px rgba(72,207,173,0.5);
+  }
+
+  /* hover 时增强光晕 */
+  .mm-btn:hover,
+  .mm-btn:focus-visible {
+    box-shadow:
+      0 8px 24px rgba(107,163,255,0.4),
+      0 0 32px rgba(135,206,250,0.3),
+      0 0 48px rgba(135,206,250,0.1),
+      inset 0 1px 0 rgba(255,255,255,0.2);
+  }
+
+  /* 等级 HUD hover 增强 */
+  .mm-level-hud:hover {
+    border-color: rgba(135,206,250,0.9);
+    box-shadow:
+      0 0 24px rgba(135,206,250,0.3),
+      0 0 48px rgba(135,206,250,0.1);
+  }
+
+  /* 暗黑模式下减少动效的兼容 */
+  .mm-btn-primary,
+  .mm-btn-continue,
+  .mm-level-star,
+  .mm-btn::after,
+  .mm-level-bar-fill::after {
+    animation-timing-function: ease-in-out;
+  }
+
+  /* 触摸设备 :active 状态增强（移动端无 :hover，用 :active 替代） */
+  .mm-btn:active {
+    transform: translateY(0) scale(0.97);
+    border-color: rgba(135,206,250,1);
+    box-shadow:
+      0 2px 8px rgba(0,0,0,0.5),
+      0 0 32px rgba(135,206,250,0.6),
+      0 0 64px rgba(135,206,250,0.2),
+      inset 0 2px 8px rgba(135,206,250,0.15);
+  }
+  .mm-btn-primary:active {
+    transform: translateY(0) scale(0.97);
+    box-shadow:
+      0 2px 8px rgba(0,0,0,0.5),
+      0 0 40px rgba(135,206,250,0.7),
+      0 0 80px rgba(135,206,250,0.25),
+      inset 0 2px 12px rgba(135,206,250,0.2);
+  }
+  .mm-btn-continue:active {
+    transform: translateY(0) scale(0.97);
+    box-shadow:
+      0 2px 8px rgba(0,0,0,0.5),
+      0 0 40px rgba(72,207,173,0.7),
+      0 0 80px rgba(72,207,173,0.25),
+      inset 0 2px 12px rgba(72,207,173,0.2);
+  }
+}
+
+/* ---- 暗黑模式 + 移动端性能优化 ---- */
+@media (prefers-color-scheme: dark) and (max-width: 768px) {
+  /* GPU 加速提示 */
+  .mm-btn,
+  .mm-btn-primary,
+  .mm-btn-continue,
+  .mm-level-star {
+    will-change: transform, box-shadow, filter;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+  }
+
+  /* 移动端减慢动画周期以降低 CPU 负载 */
+  .mm-btn::after {
+    animation-duration: 5s;       /* 4s → 5s */
+  }
+  .mm-btn-primary {
+    animation-duration: 3.5s;     /* 2.8s → 3.5s */
+  }
+  .mm-btn-continue {
+    animation-duration: 3.5s;     /* 与主按钮一致 */
+  }
+  .mm-level-star {
+    animation-duration: 3s;       /* 2.2s → 3s */
+  }
+  .mm-level-bar-fill::after {
+    animation-duration: 3.5s;     /* 2.5s → 3.5s */
+  }
+}
+
+/* ---- 暗黑模式 + 低端移动端（≤480px）：进一步精简 ---- */
+@media (prefers-color-scheme: dark) and (max-width: 480px) {
+  /* 低端设备：关闭星标和进度条动画，只保留按钮流光+主按钮脉冲 */
+  .mm-level-star {
+    animation: none;
+    filter: drop-shadow(0 0 4px rgba(135,206,250,0.6));  /* 静态发光保留 */
+  }
+  .mm-level-bar-fill::after {
+    animation: none;
+  }
+  /* 普通按钮流光减半（只主按钮/继续按钮保留流光） */
+  .mm-btn:not(.mm-btn-primary):not(.mm-btn-continue)::after {
+    animation: none;
+    opacity: 0.5;                 /* 静态半透明流光 */
+  }
+}
+
+/* 暗黑模式 + 减少动效：关闭动画但保留静态增强 */
+@media (prefers-color-scheme: dark) and (prefers-reduced-motion: reduce) {
+  .mm-btn::after,
+  .mm-btn-primary,
+  .mm-btn-continue,
+  .mm-level-star,
+  .mm-level-bar-fill::after {
+    animation: none;
+  }
+  /* 保留静态高亮（不动画） */
+  .mm-btn-primary {
+    box-shadow:
+      0 4px 16px rgba(0,0,0,0.5),
+      0 0 20px rgba(135,206,250,0.3),
+      inset 0 1px 0 rgba(255,255,255,0.2);
+    border-color: rgba(135,206,250,0.75);
+  }
+  .mm-btn-continue {
+    box-shadow:
+      0 4px 16px rgba(0,0,0,0.5),
+      0 0 20px rgba(72,207,173,0.3),
+      inset 0 1px 0 rgba(255,255,255,0.2);
+    border-color: rgba(72,207,173,0.75);
+  }
+  .mm-level-star {
+    filter: drop-shadow(0 0 6px rgba(135,206,250,0.7));
+  }
+}

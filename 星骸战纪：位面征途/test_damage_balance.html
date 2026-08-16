@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>三坦克数值平衡验证 · 星骸战纪</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0a0d2a;
+      color: #e0e6ff;
+      font-family: "Consolas", "PingFang SC", "Microsoft YaHei", monospace;
+      padding: 16px;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    h1 { color: #ffd700; border-bottom: 2px solid #4a6fd9; padding-bottom: 6px; margin-bottom: 12px; font-size: 18px; }
+    h2 { color: #87cefa; margin: 14px 0 6px; font-size: 15px; }
+    .controls {
+      background: #1a1f3a; padding: 10px 14px; border-radius: 6px; margin-bottom: 12px;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    }
+    .controls label { color: #b8d4ff; font-weight: bold; }
+    .controls select, .controls button {
+      background: #0d1020; color: #e0e6ff; border: 1px solid #4a6fd9;
+      padding: 4px 10px; border-radius: 4px; font-size: 13px; cursor: pointer;
+    }
+    .controls button { background: #4a6fd9; color: #fff; }
+    .controls button:hover { background: #1e3a8a; }
+    table {
+      width: 100%; border-collapse: collapse; margin-bottom: 16px;
+      background: #141829; border-radius: 4px; overflow: hidden;
+    }
+    th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid #2a3050; }
+    th { background: #1a2040; color: #ffd700; font-weight: bold; }
+    tr.direct-row { background: rgba(231,182,74,0.05); }
+    tr.break-row { background: rgba(201,182,245,0.05); }
+    tr.dot-row { background: rgba(181,225,181,0.05); }
+    .direct-text { color: #e7b64a; }
+    .break-text { color: #c9b6f5; }
+    .dot-text { color: #b5e1b5; }
+    .boss-row { background: rgba(244,67,54,0.08); }
+    .warn { color: #ff9800; font-weight: bold; }
+    .ok { color: #4caf50; font-weight: bold; }
+    .bad { color: #f44336; font-weight: bold; }
+    .summary {
+      background: #1a1f3a; border-left: 4px solid #4a6fd9;
+      padding: 10px 14px; margin-bottom: 12px; border-radius: 4px;
+    }
+    .formula {
+      background: #0d1020; padding: 4px 8px; border-radius: 3px;
+      font-size: 12px; color: #b8d4ff; margin: 2px 0;
+    }
+    .flex-2col { display: flex; gap: 16px; flex-wrap: wrap; }
+    .flex-2col > div { flex: 1; min-width: 400px; }
+  </style>
+</head>
+<body>
+  <h1>📊 三坦克数值平衡验证（直伤 / 击破 / DoT）</h1>
+
+  <div class="controls">
+    <label>位面：<select id="plane"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option></select></label>
+    <label>难度：<select id="difficulty">
+      <option value="easy">easy</option>
+      <option value="normal">normal</option>
+      <option value="hard" selected>hard</option>
+      <option value="nightmare">nightmare</option>
+      <option value="inferno">inferno</option>
+    </select></label>
+    <label>关卡：<select id="stage">
+      <option value="1">1</option><option value="4">4</option>
+      <option value="8" selected>8（Boss关）</option>
+    </select></label>
+    <label>目标敌人类型：
+      <select id="enemyType">
+        <option value="mobA" selected>mobA（普通杂兵）</option>
+        <option value="elite">elite（精英）</option>
+        <option value="bossPlane1_P1">boss P1（Boss第1管血）</option>
+        <option value="bossPlane3_P3">boss P3（Boss第3管血）</option>
+      </select>
+    </label>
+    <button onclick="recalc()">重新计算</button>
+  </div>
+
+  <div id="summary" class="summary">点击「重新计算」开始</div>
+
+  <div class="flex-2col">
+    <div>
+      <h2>1. 玩家坦克数值（位面加成后）</h2>
+      <table id="tankTable">
+        <thead><tr><th>坦克</th><th>school</th><th>atk</th><th>breakPower</th><th>dotPower</th><th>damageMul</th><th>planeDetonateMul</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div>
+      <h2>2. 敌人缩放数值（难度+位面+关卡）</h2>
+      <table id="enemyTable">
+        <thead><tr><th>敌人</th><th>HP</th><th>ATK</th><th>韧性</th><th>SPD</th><th>难度系数</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2>3. 三坦克伤害输出对比</h2>
+  <table id="dmgTable">
+    <thead>
+      <tr>
+        <th>坦克</th><th>技能</th><th>伤害类型</th><th>单次伤害</th><th>公式拆解</th>
+        <th>击杀该敌人所需次数</th><th>评价</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <h2>4. 数值平衡评价</h2>
+  <div id="balanceCheck"></div>
+
+  <script>
+    // ============ 配置参数（与 configLoader.js 同步）============
+    const balance = { battleBaseMaxHp: 10000, supportHpBonus: 1481, playerBaseAtk: 20, playerBaseSpd: 100 };
+    const playerBaseStats = { atk: 20, breakPower: 0, dotPower: 0, critRate: 0.1, critDmg: 1.5, maxBattleHp: 10000, spd: 100 };
+
+    // 难度缩放（恢复正常递增，easy→inferno 为 2.5 倍 HP 梯度）
+    const difficultyConfig = {
+      levels: {
+        easy:      { hpScaling: 0.85, atkScaling: 0.40 },
+        normal:    { hpScaling: 1.00, atkScaling: 0.55 },
+        hard:      { hpScaling: 1.30, atkScaling: 0.70 },
+        nightmare: { hpScaling: 1.70, atkScaling: 0.85 },
+        inferno:   { hpScaling: 2.20, atkScaling: 1.00 },
+      }
+    };
+
+    // 敌人基础数据（方案B：基础HP 200→1000，解决easy秒杀）
+    const enemiesBase = {
+      mobA:      { name: 'mobA', hp: 1000, atk: 12, spd: 80,  toughness: 50 },
+      mobB:      { name: 'mobB', hp: 900,  atk: 14, spd: 95,  toughness: 45 },
+      elite:     { name: 'elite', hp: 3000, atk: 20, spd: 90,  toughness: 130 },
+      bossPlane1_P1: { name: 'Boss P1-1', isBoss: true, hp: 1500, atk: 28, spd: 100, toughness: 200 },
+      bossPlane3_P3: { name: 'Boss P3-3', isBoss: true, hp: 3500, atk: 55, spd: 140, toughness: 380 },
+    };
+
+    // 三坦克数据（方案B：压缩技能倍率 ×0.5 左右）
+    const tanks = {
+      direct: {
+        name: '烬羽', school: 'direct', role: 'damage',
+        baseStats: { atk: 22, spd: 160, critRate: 0.20, critDmg: 1.70, breakPower: 10, dotPower: 0, energyMax: 60, energyInit: 30 },
+        basic: { name: '普攻', damageMul: 25.0, breakMul: 10, breakDmgMul: 0, dotStackAdd: 0 },
+        skill: { name: '战技', damageMul: 50.0, breakMul: 20, breakDmgMul: 0, dotStackAdd: 0, flags: ['must_crit'] },
+        ultimate: { name: '终结技', damageMul: 90.0, breakMul: 40, breakDmgMul: 0, dotStackAdd: 0 },
+      },
+      break: {
+        name: '雷音', school: 'break', role: 'damage',
+        baseStats: { atk: 18, spd: 130, critRate: 0.05, critDmg: 1.50, breakPower: 50, dotPower: 0, energyMax: 60, energyInit: 30 },
+        basic: { name: '普攻', damageMul: 8.0, breakMul: 1.5, breakDmgMul: 20.0, dotStackAdd: 0 },
+        skill: { name: '战技', damageMul: 15.0, breakMul: 3.0, breakDmgMul: 50.0, dotStackAdd: 0 },
+        ultimate: { name: '终结技', damageMul: 25.0, breakMul: 5.0, breakDmgMul: 100.0, dotStackAdd: 0 },
+      },
+      dot: {
+        name: '苔寐', school: 'dot', role: 'damage',
+        baseStats: { atk: 15, spd: 100, critRate: 0.05, critDmg: 1.40, breakPower: 5, dotPower: 18, dotStackOnHit: 1, energyMax: 60, energyInit: 30 },
+        basic: { name: '普攻', damageMul: 15.0, breakMul: 0, breakDmgMul: 0, dotStackAdd: 1 },
+        skill: { name: '战技', damageMul: 18.0, breakMul: 0, breakDmgMul: 0, dotStackAdd: 7, _bonusDotIfStacked: { threshold: 15, extraStacks: 5 } },
+        ultimate: { name: '终结技', damageMul: 0, breakMul: 0, breakDmgMul: 0, dotStackAdd: 20, flags: ['dot_detonate_10pct'] },
+      },
+    };
+
+    const energyCfg = { max: 60, init: 30, basicGain: 10, skillGain: 20, onKillGain: 15, onBreakGain: 20 };
+    const dotStackCap = 200;
+    const dotDecayPerAction = 1;
+    const dotTransferRatio = 24;
+
+    // ============ 模拟核心计算函数（与 DamageEngine.js 同步）============
+    function calcDirectDamage(source, target, skill, critForce) {
+      const mustCrit = skill.flags && skill.flags.includes('must_crit');
+      const critHit = mustCrit || critForce || (Math.random() < (source.critRate || 0));
+      let base = (source.atk || 0) * (skill.damageMul || 0);
+      const critMul = critHit ? (source.critDmg || 1.5) : 1;
+      if (critHit) base *= critMul;
+      base *= (source.damageMul || 1.0);
+      // 简化：无弱点抗性
+      const damage = Math.round(base);
+      return { damage, crit: critHit, formula: `atk(${source.atk})×damageMul(${skill.damageMul})${critHit?`×crit(${critMul.toFixed(2)})`:''}×tankDamageMul(${source.damageMul}) = ${damage}` };
+    }
+
+    function calcBreakDamage(source, target, skill) {
+      if (!skill.breakMul || skill.breakMul <= 0) return { toughReduce: 0, willBreak: false };
+      let toughReduce = (source.breakPower || 0) * skill.breakMul;
+      toughReduce = Math.round(toughReduce);
+      const willBreak = !target.isBroken && (target.toughness - toughReduce <= 0);
+      return { toughReduce, willBreak };
+    }
+
+    function calcBreakBonusDamage(maxToughness, breakDef = 1.5) {
+      return Math.round(maxToughness * breakDef);
+    }
+
+    function calcBreakAttackDamage(source, target, skill) {
+      let base = (source.breakPower || 0) * (skill.breakDmgMul || 0);
+      const atkBonus = 1 + (source.atk || 0) * 0.05;
+      base *= atkBonus;
+      base *= (source.damageMul || 1.0);
+      const brokenBonus = target.isBroken ? 1.5 : 1.0;
+      const damage = Math.round(base * brokenBonus);
+      return { damage, formula: `breakPower(${source.breakPower})×breakDmgMul(${skill.breakDmgMul})×atkBonus(${atkBonus.toFixed(2)})×tankDamageMul(${source.damageMul})×brokenBonus(${brokenBonus}) = ${damage}` };
+    }
+
+    function calcDotDamage(target, source, instantSettle = false) {
+      if (!target.dotStacks || target.dotStacks.length === 0) return { damage: 0, remainingStacks: 0 };
+      const dotPower = source.dotPower || 0;
+      const atk = source.atk || 0;
+      let totalStacks = 0;
+      for (const s of target.dotStacks) totalStacks += (s.count || 0);
+      const perStackBonus = 1 + totalStacks * 0.10;
+      let totalDot = 0, remainingStacks = 0;
+      for (const stack of target.dotStacks) {
+        const count = stack.count || 0;
+        if (count <= 0) continue;
+        const perLine = count * dotPower * (1 + atk * 0.01) * perStackBonus;
+        totalDot += perLine;
+        if (!instantSettle) stack.count = Math.max(0, stack.count - dotDecayPerAction);
+        remainingStacks += stack.count;
+      }
+      return { damage: Math.round(totalDot), remainingStacks };
+    }
+
+    function calcDotTransfer(deadTarget, source) {
+      if (!deadTarget.dotStacks || deadTarget.dotStacks.length === 0) return { transferDamage: 0, remainingStacks: 0 };
+      const dotPower = source.dotPower || 0;
+      const planeDetonateMul = source.planeDetonateMul || 1;
+      let remainingStacks = 0;
+      for (const s of deadTarget.dotStacks) remainingStacks += (s.count || 0);
+      const perStackBonus = 1 + remainingStacks * 0.10;
+      const transferDamage = Math.round(remainingStacks * dotPower * dotTransferRatio * perStackBonus * planeDetonateMul);
+      return { transferDamage, remainingStacks };
+    }
+
+    // ============ 主计算函数 ============
+    function scaleEnemy(enemyBase, plane, difficulty, stageIndex) {
+      const diffLevel = difficultyConfig.levels[difficulty];
+      const p = plane - 1;
+      const sIdx = Math.max(0, stageIndex);
+      const d = { hp: diffLevel.hpScaling, atk: diffLevel.atkScaling };
+      // 方案B：位面HP缩放 ×5^(plane-1)（原×10），Boss ×20（原×100）
+      const planeHPMul = Math.pow(5, p);
+      const planeATKMul = Math.pow(1.2, p);
+      const stageHPMul = Math.pow(1.3, sIdx);
+      const stageATKMul = Math.pow(1.1, sIdx);
+      const base = enemyBase.baseStats || enemyBase;
+      if (enemyBase.isBoss) {
+        return {
+          ...enemyBase,
+          baseStats: {
+            ...base,
+            hp:  Math.round(base.hp * 20 * planeHPMul * d.hp),
+            atk: Math.round(base.atk * stageATKMul * planeATKMul * d.atk * 2.5),
+            toughness: base.toughness,
+            spd: base.spd,
+          },
+          maxToughness: base.toughness,
+        };
+      } else {
+        return {
+          ...enemyBase,
+          baseStats: {
+            ...base,
+            hp:  Math.round(base.hp * stageHPMul * planeHPMul * d.hp),
+            atk: Math.round(base.atk * stageATKMul * planeATKMul * d.atk * 2.5),
+            toughness: base.toughness,
+            spd: base.spd,
+          },
+          maxToughness: base.toughness,
+        };
+      }
+    }
+
+    function createTankInstance(tankData, planeId, stageType) {
+      // 方案B：位面伤害=3^(p-1)，Boss×30
+      const planeDamageMul = Math.pow(3, planeId - 1);
+      const bossDamageMul = stageType === 'boss' ? 30 : 1;
+      return {
+        ...tankData,
+        atk: playerBaseStats.atk,
+        critRate: playerBaseStats.critRate + (tankData.baseStats.critRate || 0),
+        critDmg: playerBaseStats.critDmg + (tankData.baseStats.critDmg || 0) - 1.5,
+        breakPower: playerBaseStats.breakPower + (tankData.baseStats.breakPower || 0),
+        dotPower: playerBaseStats.dotPower + (tankData.baseStats.dotPower || 0),
+        damageMul: planeDamageMul * bossDamageMul,
+        // 方案B：毒爆位面系数 = 1 + 2.5×(p-1)
+        planeDetonateMul: 1 + (planeId - 1) * 2.5,
+      };
+    }
+
+    function recalc() {
+      const plane = parseInt(document.getElementById('plane').value);
+      const difficulty = document.getElementById('difficulty').value;
+      const stage = parseInt(document.getElementById('stage').value);
+      const enemyRef = document.getElementById('enemyType').value;
+      const stageType = stage === 8 ? 'boss' : 'normal';
+      const stageIndex = stage - 1;
+
+      // 1. 渲染坦克数值
+      const tankTable = document.querySelector('#tankTable tbody');
+      tankTable.innerHTML = '';
+      const tankInstances = {};
+      for (const [key, tankData] of Object.entries(tanks)) {
+        const inst = createTankInstance(tankData, plane, stageType);
+        tankInstances[key] = inst;
+        const tr = document.createElement('tr');
+        tr.className = `${key}-row`;
+        tr.innerHTML = `<td class="${key}-text">${inst.name}</td><td>${inst.school}</td><td>${inst.atk}</td><td>${inst.breakPower}</td><td>${inst.dotPower}</td><td>${inst.damageMul}</td><td>${inst.planeDetonateMul}</td>`;
+        tankTable.appendChild(tr);
+      }
+
+      // 2. 渲染敌人数值
+      const enemyTable = document.querySelector('#enemyTable tbody');
+      enemyTable.innerHTML = '';
+      const enemyBase = enemiesBase[enemyRef];
+      const enemy = scaleEnemy(enemyBase, plane, difficulty, stageIndex);
+      const diffCfg = difficultyConfig.levels[difficulty];
+      const tr = document.createElement('tr');
+      if (enemyBase.isBoss) tr.className = 'boss-row';
+      tr.innerHTML = `<td>${enemy.name}${enemyBase.isBoss?' (Boss)':''}</td><td>${enemy.baseStats.hp}</td><td>${enemy.baseStats.atk}</td><td>${enemy.baseStats.toughness}</td><td>${enemy.baseStats.spd}</td><td>hp×${diffCfg.hpScaling}, atk×${diffCfg.atkScaling}</td>`;
+      enemyTable.appendChild(tr);
+
+      // 3. 渲染伤害对比
+      const dmgTable = document.querySelector('#dmgTable tbody');
+      dmgTable.innerHTML = '';
+      const target = {
+        hp: enemy.baseStats.hp,
+        maxHp: enemy.baseStats.hp,
+        toughness: enemy.baseStats.toughness,
+        maxToughness: enemy.baseStats.toughness,
+        isBroken: false,
+        dotStacks: [],
+        breakDef: 1.5,
+      };
+      const rows = [];
+
+      // 直伤坦克：烬羽
+      const t1 = tankInstances.direct;
+      // 普攻（无暴击）
+      target.dotStacks = [];
+      let r = calcDirectDamage(t1, target, t1.basic, false);
+      rows.push({ key: 'direct', tank: t1.name, skill: '普攻', type: '直伤(普攻)', dmg: r.damage, formula: r.formula, kills: Math.ceil(target.maxHp / r.damage) });
+      // 战技（必暴击）
+      r = calcDirectDamage(t1, target, t1.skill, true);
+      rows.push({ key: 'direct', tank: t1.name, skill: '战技', type: '直伤(必暴)', dmg: r.damage, formula: r.formula, kills: Math.ceil(target.maxHp / r.damage) });
+      // 终结技
+      r = calcDirectDamage(t1, target, t1.ultimate, false);
+      rows.push({ key: 'direct', tank: t1.name, skill: '终结技', type: '直伤(全体)', dmg: r.damage, formula: r.formula, kills: Math.ceil(target.maxHp / r.damage) });
+
+      // 击破坦克：雷音
+      const t2 = tankInstances.break;
+      // 普攻 未破韧 → 直伤
+      target.toughness = target.maxToughness; target.isBroken = false; target.dotStacks = [];
+      r = calcDirectDamage(t2, target, t2.basic, false);
+      rows.push({ key: 'break', tank: t2.name, skill: '普攻(未破韧)', type: '直伤', dmg: r.damage, formula: r.formula, kills: Math.ceil(target.maxHp / r.damage) });
+      // 普攻 破韧后 → 击破伤害
+      target.isBroken = true;
+      r = calcBreakAttackDamage(t2, target, t2.basic);
+      rows.push({ key: 'break', tank: t2.name, skill: '普攻(已破韧)', type: '击破伤害', dmg: r.damage, formula: r.formula, kills: Math.ceil(target.maxHp / r.damage) });
+      // 战技 破韧后
+      r = calcBreakAttackDamage(t2, target, t2.skill);
+      rows.push({ key: 'break', tank: t2.name, skill: '战技(已破韧)', type: '击破伤害', dmg: r.damage, formula: r.formula, kills: Math.ceil(target.maxHp / r.damage) });
+      // 终结技 破韧后
+      r = calcBreakAttackDamage(t2, target, t2.ultimate);
+      rows.push({ key: 'break', tank: t2.name, skill: '终结技(已破韧)', type: '击破伤害', dmg: r.damage, formula: r.formula, kills: Math.ceil(target.maxHp / r.damage) });
+
+      // DoT坦克：苔寐
+      const t3 = tankInstances.dot;
+      target.toughness = target.maxToughness; target.isBroken = false;
+      // 普攻 直伤部分
+      r = calcDirectDamage(t3, target, t3.basic, false);
+      rows.push({ key: 'dot', tank: t3.name, skill: '普攻(直伤)', type: '直伤', dmg: r.damage, formula: r.formula, kills: '-' });
+      // 叠层：战技多次+普攻叠毒，模拟7回合（战技3次+普攻4次）
+      target.dotStacks = [];
+      // 战技3次 ×7层 + 普攻4次 ×1层 + dotStackOnHit=1（4次）= 21+4+4=29层，再加战技bonus(>=15层+5)
+      let stackSchool = 'dot';
+      function addStacks(count) {
+        let stack = target.dotStacks.find(s => s.school === stackSchool);
+        if (!stack) { stack = { school: stackSchool, count: 0 }; target.dotStacks.push(stack); }
+        stack.count = Math.min(stack.count + count, dotStackCap);
+      }
+      // 模拟3次战技
+      for (let i = 0; i < 3; i++) {
+        addStacks(7);
+        if (i >= 1 && target.dotStacks[0].count >= 15) addStacks(5); // bonus
+      }
+      // 4次普攻 + dotStackOnHit
+      for (let i = 0; i < 4; i++) {
+        addStacks(1);
+        if (t3.baseStats.dotStackOnHit > 0) addStacks(t3.baseStats.dotStackOnHit);
+      }
+      const totalStacks = target.dotStacks.reduce((s, x) => s + x.count, 0);
+      // 单次DoT结算（敌人行动前）
+      const dotR = calcDotDamage(JSON.parse(JSON.stringify({ ...target, dotStacks: target.dotStacks.map(s => ({...s})) })), t3);
+      rows.push({ key: 'dot', tank: t3.name, skill: `DoT结算(${totalStacks}层)`, type: 'DoT每回合', dmg: dotR.damage, formula: `${totalStacks}层 × dotPower(${t3.dotPower}) × (1+atk×1%) × (1+${totalStacks}×10%) = ${dotR.damage}`, kills: Math.ceil(target.maxHp / Math.max(1, dotR.damage)) });
+      // 毒爆终结技：引爆10%层数
+      const explodeStacks = Math.max(1, Math.floor(totalStacks * 0.10));
+      const perStackBonus = 1 + totalStacks * 0.10;
+      const explodeDmg = Math.round(explodeStacks * t3.dotPower * dotTransferRatio * perStackBonus * t3.planeDetonateMul);
+      rows.push({ key: 'dot', tank: t3.name, skill: `毒爆终结技(引爆10%=${explodeStacks}层)`, type: '毒爆', dmg: explodeDmg, formula: `${explodeStacks} × dotPower(${t3.dotPower}) × transferRatio(${dotTransferRatio}) × perStackBonus(${perStackBonus.toFixed(2)}) × planeDetonateMul(${t3.planeDetonateMul}) = ${explodeDmg}`, kills: Math.ceil(target.maxHp / Math.max(1, explodeDmg)) });
+
+      // 渲染行
+      for (const row of rows) {
+        const tr = document.createElement('tr');
+        tr.className = `${row.key}-row`;
+        // 评价：>100倍伤害=秒杀级别（bad），50-100=优（ok），<50=需观察
+        const ratio = row.dmg / target.maxHp;
+        let eval_ = '', evalClass = '';
+        if (row.kills === 1 || ratio >= 1) { eval_ = '一击秒杀'; evalClass = 'bad'; }
+        else if (row.kills <= 3) { eval_ = '快速击杀'; evalClass = 'ok'; }
+        else if (row.kills <= 10) { eval_ = '合理节奏'; evalClass = 'ok'; }
+        else if (row.kills <= 30) { eval_ = '偏慢'; evalClass = 'warn'; }
+        else { eval_ = '过慢'; evalClass = 'bad'; }
+        tr.innerHTML = `<td class="${row.key}-text">${row.tank}</td><td>${row.skill}</td><td>${row.type}</td><td>${row.dmg}</td><td class="formula">${row.formula}</td><td>${row.kills === '-' ? '-' : `${row.kills}次`}</td><td class="${evalClass}">${eval_}</td>`;
+        dmgTable.appendChild(tr);
+      }
+
+      // 4. 平衡评价
+      const balanceEl = document.getElementById('balanceCheck');
+      const enemyHp = enemy.baseStats.hp;
+      const evals = [];
+      // 直伤战技单次伤害占敌人HP比例
+      const directSkillPct = (calcDirectDamage(t1, target, t1.skill, true).damage / enemyHp * 100).toFixed(1);
+      const breakAtkSkillPct = (calcBreakAttackDamage(t2, { ...target, isBroken: true }, t2.skill).damage / enemyHp * 100).toFixed(1);
+      const dotSettlePct = (dotR.damage / enemyHp * 100).toFixed(1);
+      const detonatePct = (explodeDmg / enemyHp * 100).toFixed(1);
+
+      evals.push(`<div>🎯 <strong>直伤坦克(烬羽)战技占比</strong>：${directSkillPct}%/次 ${directSkillPct > 50 ? '<span class="bad">秒杀风险</span>' : directSkillPct > 20 ? '<span class="ok">合理</span>' : '<span class="warn">偏低</span>'}</div>`);
+      evals.push(`<div>🎯 <strong>击破坦克(雷音)战技击破占比</strong>：${breakAtkSkillPct}%/次（需先破韧） ${breakAtkSkillPct > 50 ? '<span class="bad">秒杀风险</span>' : breakAtkSkillPct > 20 ? '<span class="ok">合理</span>' : '<span class="warn">偏低</span>'}</div>`);
+      evals.push(`<div>🎯 <strong>DoT坦克(苔寐)单回合DoT占比</strong>：${dotSettlePct}%/回合 ${dotSettlePct > 50 ? '<span class="bad">秒杀风险</span>' : dotSettlePct > 15 ? '<span class="ok">合理</span>' : '<span class="warn">偏低</span>'}</div>`);
+      evals.push(`<div>🎯 <strong>DoT坦克(苔寐)毒爆终结技占比</strong>：${detonatePct}%/次（需先叠毒+满能量） ${detonatePct > 100 ? '<span class="bad">一击秒杀</span>' : detonatePct > 40 ? '<span class="ok">合理爆发</span>' : '<span class="warn">偏低</span>'}</div>`);
+      evals.push(`<div>📋 <strong>难度差距</strong>：easy hp×0.85 vs inferno hp×2.20 = ${(2.20/0.85).toFixed(2)}倍HP差距，atk×0.40 vs ×1.00 = 2.5倍ATK差距 ${2.20/0.85 > 3 ? '<span class="warn">难度跨度偏大</span>' : '<span class="ok">合理</span>'}</div>`);
+      evals.push(`<div>📋 <strong>敌人韧性 vs 击破坦克削韧</strong>：mobA韧性${enemy.baseStats.toughness}，雷音战技削韧=${t2.breakPower * t2.skill.breakMul}（${t2.breakPower * t2.skill.breakMul >= enemy.baseStats.toughness ? '<span class="ok">一击破韧</span>' : `<span class="warn">需${Math.ceil(enemy.baseStats.toughness / (t2.breakPower * t2.skill.breakMul))}次</span>`}）</div>`);
+      evals.push(`<div>📋 <strong>玩家HP vs 敌人ATK</strong>：玩家共用HP=${balance.battleBaseMaxHp}，敌人单次攻击≈${enemy.baseStats.atk}×技能倍率(1.0-2.6)=${Math.round(enemy.baseStats.atk * 1.0)}~${Math.round(enemy.baseStats.atk * 2.6)}，可承受 ${Math.floor(balance.battleBaseMaxHp / Math.round(enemy.baseStats.atk * 1.5))}~${Math.floor(balance.battleBaseMaxHp / Math.round(enemy.baseStats.atk * 2.0))} 次</div>`);
+
+      balanceEl.innerHTML = evals.join('');
+
+      // 总结
+      const summaryEl = document.getElementById('summary');
+      const isBoss = enemyBase.isBoss;
+      summaryEl.innerHTML = `位面${plane} · ${difficulty} · 关卡${stage}（${stageType}） · 目标=${enemy.name}${isBoss?'(Boss)':''} HP=${enemy.baseStats.hp}
+      <br>坦克damageMul=${tankInstances.direct.damageMul}（plane×${Math.pow(2, plane-1)}${stageType==='boss'?`×boss×11`:''}）`;
+    }
+
+    window.addEventListener('load', recalc);
+  </script>
+</body>
+</html>

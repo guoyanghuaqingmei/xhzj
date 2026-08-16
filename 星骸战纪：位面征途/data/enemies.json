@@ -1,0 +1,607 @@
+﻿{
+    "_meta":  {
+                  "_comment":  "§4 敌人系统 · 杂兵/精英/Boss 基础数值（位面1原始值，运行时由 scaleEnemy 按 planeScaling×difficultyScaling 缩放；Boss 已是位面最终值，仅乘 difficultyScaling）\n4 个敌方坦克形象：\n  enemy_gray   — 灰橙工业警示纹（普通怪）\n  enemy_purple — 紫晶星空纹（精英·先锋）\n  enemy_green  — 绿毒腐蚀液泡（精英·守卫）\n  enemy_red    — 红黑尖刺+血红核心（BOSS，三个位面通用）\nv8.1：韧性值提升（mobA 50/mobB 45/eliteWave1 90/elite 130），匹配破韧 AV delay 系统",
+                  "version":  "8.1.0",
+                  "docRef":  "设计文档.md §4.2 / §4.3 / §5.3",
+                  "scalingRule":  "杂兵/精英: base × planeScaling × difficultyScaling；Boss: base × difficultyScaling（Boss base 已含位面缩放）"
+              },
+    "commonDefaults":  {
+                           "breakDef":  1.5,
+                           "breakResist":  0,
+                           "dotReceiveBonus":  0,
+                           "avPushOnSpawn":  0,
+                           "hpRegenPerTurn":  0,
+                           "maxDotStack":  200
+                       },
+    "enemies":  [
+                    {
+                        "id":  "mobA",
+                        "name":  "铁锈哨兵",
+                        "type":  "normal",
+                        "plane":  1,
+                        "stage":  "1-3",
+                        "isBoss":  false,
+                        "baseStats":  {
+                                          "hp":  5000,
+                                          "atk":  1000,
+                                          "spd":  80,
+                                          "toughness":  50,
+                                          "weakness":  [
+                                                           "direct"
+                                                       ],
+                                          "resist":  [
+                                                         "dot"
+                                                     ],
+                                          "breakDef":  1.5,
+                                          "breakResist":  0,
+                                          "dotReceiveBonus":  0,
+                                          "avPushOnSpawn":  0,
+                                          "hpRegenPerTurn":  0
+                                      },
+                        "maxDotStack":  200,
+                        "actions":  [
+                                        {
+                                            "name":  "轰鸣炮击",
+                                            "type":  "attack",
+                                            "damage":  1.0,
+                                            "target":  "main",
+                                            "charge":  false,
+                                            "vfx":  "orange_shot"
+                                        }
+                                    ],
+                        "art":  {
+                                    "sprite":  "mobA_sprite",
+                                    "enemyId":  "enemy_gray",
+                                    "color":  "#ff7f2a",
+                                    "paletteId":  "enemy_gray",
+                                    "vfx":  "spark_hit"
+                                }
+                    },
+                    {
+                        "id":  "mobB",
+                        "name":  "尘砂游击兵",
+                        "type":  "normal",
+                        "plane":  1,
+                        "stage":  "1-3",
+                        "isBoss":  false,
+                        "baseStats":  {
+                                          "hp":  5000,
+                                          "atk":  1000,
+                                          "spd":  96,
+                                          "toughness":  45,
+                                          "weakness":  [
+                                                           "break"
+                                                       ],
+                                          "resist":  [
+                                                         "direct"
+                                                     ],
+                                          "breakDef":  1.5,
+                                          "breakResist":  0,
+                                          "dotReceiveBonus":  0,
+                                          "avPushOnSpawn":  0,
+                                          "hpRegenPerTurn":  0
+                                      },
+                        "maxDotStack":  200,
+                        "actions":  [
+                                        {
+                                            "name":  "扬尘连射",
+                                            "type":  "attack",
+                                            "damage":  1.2,
+                                            "target":  "both",
+                                            "charge":  false,
+                                            "vfx":  "rapid_dust"
+                                        }
+                                    ],
+                        "art":  {
+                                    "sprite":  "mobB_sprite",
+                                    "enemyId":  "enemy_gray",
+                                    "color":  "#e0601a",
+                                    "paletteId":  "enemy_gray",
+                                    "vfx":  "spark_hit"
+                                }
+                    },
+                    {
+                        "id":  "eliteWave1",
+                        "name":  "星晶先遣",
+                        "type":  "elite",
+                        "plane":  1,
+                        "stage":  "4-7",
+                        "isBoss":  false,
+                        "baseStats":  {
+                                          "hp":  5000,
+                                          "atk":  1000,
+                                          "spd":  100,
+                                          "toughness":  90,
+                                          "weakness":  [
+                                                           "direct",
+                                                           "break"
+                                                       ],
+                                          "resist":  [
+
+                                                     ],
+                                          "breakDef":  1.5,
+                                          "breakResist":  0,
+                                          "dotReceiveBonus":  0,
+                                          "avPushOnSpawn":  0,
+                                          "hpRegenPerTurn":  0
+                                      },
+                        "maxDotStack":  200,
+                        "actions":  [
+                                        {
+                                            "name":  "星棱突刺",
+                                            "type":  "attack",
+                                            "damage":  1.1,
+                                            "target":  "main",
+                                            "charge":  false,
+                                            "vfx":  "star_pierce"
+                                        },
+                                        {
+                                            "name":  "蓄力·紫晶穿透",
+                                            "type":  "charge",
+                                            "damage":  2.1,
+                                            "target":  "both",
+                                            "charge":  true,
+                                            "vfx":  "purple_lance_charge"
+                                        }
+                                    ],
+                        "art":  {
+                                    "sprite":  "eliteWave1_sprite",
+                                    "enemyId":  "enemy_purple",
+                                    "color":  "#9b79ff",
+                                    "paletteId":  "enemy_purple",
+                                    "vfx":  "starfall_aura"
+                                }
+                    },
+                    {
+                        "id":  "elite",
+                        "name":  "腐藤守卫官",
+                        "type":  "elite",
+                        "plane":  1,
+                        "stage":  "4-7",
+                        "isBoss":  false,
+                        "baseStats":  {
+                                          "hp":  5000,
+                                          "atk":  1000,
+                                          "spd":  88,
+                                          "toughness":  130,
+                                          "weakness":  [
+                                                           "dot"
+                                                       ],
+                                          "resist":  [
+
+                                                     ],
+                                          "breakDef":  1.5,
+                                          "breakResist":  0.05,
+                                          "dotReceiveBonus":  0.1,
+                                          "avPushOnSpawn":  0,
+                                          "hpRegenPerTurn":  0
+                                      },
+                        "maxDotStack":  200,
+                        "actions":  [
+                                        {
+                                            "name":  "毒藤挥击",
+                                            "type":  "attack",
+                                            "damage":  1.0,
+                                            "target":  "main",
+                                            "charge":  false,
+                                            "vfx":  "vine_slam"
+                                        },
+                                        {
+                                            "name":  "蓄力·腐蚀冲击波",
+                                            "type":  "charge",
+                                            "damage":  2.6,
+                                            "target":  "both",
+                                            "charge":  true,
+                                            "vfx":  "toxic_shockwave_charge"
+                                        },
+                                        {
+                                            "name":  "瘴气号令",
+                                            "type":  "buff",
+                                            "damage":  0,
+                                            "target":  "self",
+                                            "charge":  false,
+                                            "vfx":  "toxic_buff",
+                                            "_statusApply":  {
+                                                                 "statusId":  "atk_up",
+                                                                 "target":  "self",
+                                                                 "ratio":  0.22,
+                                                                 "turns":  3
+                                                             }
+                                        }
+                                    ],
+                        "art":  {
+                                    "sprite":  "elite_sprite",
+                                    "enemyId":  "enemy_green",
+                                    "color":  "#5ec738",
+                                    "paletteId":  "enemy_green",
+                                    "vfx":  "toxic_aura"
+                                }
+                    },
+                    {
+                        "id":  "boss_plane1",
+                        "name":  "赤棘领·焰",
+                        "type":  "boss",
+                        "plane":  1,
+                        "stage":  "boss",
+                        "isBoss":  true,
+                        "baseStats":  {
+                                          "hp":  5000,
+                                          "atk":  1000,
+                                          "spd":  100,
+                                          "toughness":  240,
+                                          "weakness":  [
+                                                           "direct"
+                                                       ],
+                                          "resist":  [
+                                                         "dot"
+                                                     ],
+                                          "breakDef":  1.5,
+                                          "breakResist":  0,
+                                          "dotReceiveBonus":  0,
+                                          "avPushOnSpawn":  0,
+                                          "hpRegenPerTurn":  0
+                                      },
+                        "maxDotStack":  200,
+                        "actions":  [
+                                        {
+                                            "name":  "宣言·棘纹觉醒",
+                                            "type":  "buff",
+                                            "damage":  0,
+                                            "target":  "self",
+                                            "charge":  false,
+                                            "vfx":  "proclamation_thorn",
+                                            "_statusApply":  {
+                                                                 "statusId":  "atk_up",
+                                                                 "target":  "self",
+                                                                 "ratio":  0.18,
+                                                                 "turns":  3
+                                                             },
+                                            "_isPhaseOpening":  true
+                                        },
+                                        {
+                                            "name":  "血刃斩击",
+                                            "type":  "attack",
+                                            "damage":  1.1,
+                                            "target":  "main",
+                                            "charge":  false,
+                                            "vfx":  "blood_blade"
+                                        },
+                                        {
+                                            "name":  "爆裂棘刺",
+                                            "type":  "attack",
+                                            "damage":  1.4,
+                                            "target":  "both",
+                                            "charge":  false,
+                                            "vfx":  "thorn_burst"
+                                        },
+                                        {
+                                            "name":  "蓄力·赤焰裁决",
+                                            "type":  "charge",
+                                            "damage":  2.9,
+                                            "target":  "both",
+                                            "charge":  true,
+                                            "vfx":  "red_flame_judgment_charge"
+                                        }
+                                    ],
+                        "actionsPhase2":  [
+                                              {
+                                                  "name":  "宣言·核心解放",
+                                                  "type":  "buff",
+                                                  "damage":  0,
+                                                  "target":  "self",
+                                                  "charge":  false,
+                                                  "vfx":  "proclamation_core",
+                                                  "_statusApply":  {
+                                                                       "statusId":  "atk_up",
+                                                                       "target":  "self",
+                                                                       "ratio":  0.28,
+                                                                       "turns":  3
+                                                                   },
+                                                  "_isPhaseOpening":  true
+                                              },
+                                              {
+                                                  "name":  "裂空血斩",
+                                                  "type":  "attack",
+                                                  "damage":  1.5,
+                                                  "target":  "main",
+                                                  "charge":  false,
+                                                  "vfx":  "sky_blood_cleave"
+                                              },
+                                              {
+                                                  "name":  "棘刺风暴",
+                                                  "type":  "attack",
+                                                  "damage":  1.6,
+                                                  "target":  "both",
+                                                  "charge":  false,
+                                                  "vfx":  "thorn_storm"
+                                              },
+                                              {
+                                                  "name":  "蓄力·终焉赤焰",
+                                                  "type":  "charge",
+                                                  "damage":  3.3,
+                                                  "target":  "both",
+                                                  "charge":  true,
+                                                  "vfx":  "final_red_flame_charge"
+                                              }
+                                          ],
+                        "art":  {
+                                    "sprite":  "boss_p1_sprite",
+                                    "enemyId":  "enemy_red",
+                                    "color":  "#ff3050",
+                                    "paletteId":  "enemy_red",
+                                    "vfx":  "boss_aura_red"
+                                }
+                    },
+                    {
+                        "id":  "boss_plane2",
+                        "name":  "浴血暴君·赫墨斯",
+                        "type":  "boss",
+                        "plane":  2,
+                        "stage":  "boss",
+                        "isBoss":  true,
+                        "baseStats":  {
+                                          "hp":  5000,
+                                          "atk":  1000,
+                                          "spd":  110,
+                                          "toughness":  360,
+                                          "weakness":  [
+                                                           "break"
+                                                       ],
+                                          "resist":  [
+                                                         "direct"
+                                                     ],
+                                          "breakDef":  1.5,
+                                          "breakResist":  0.12,
+                                          "dotReceiveBonus":  0,
+                                          "avPushOnSpawn":  0,
+                                          "hpRegenPerTurn":  0
+                                      },
+                        "maxDotStack":  200,
+                        "actions":  [
+                                        {
+                                            "name":  "宣言·血潮苏醒",
+                                            "type":  "buff",
+                                            "damage":  0,
+                                            "target":  "self",
+                                            "charge":  false,
+                                            "vfx":  "proclamation_bloodtide",
+                                            "_statusApply":  {
+                                                                 "statusId":  "def_up",
+                                                                 "target":  "self",
+                                                                 "ratio":  0.32,
+                                                                 "turns":  3
+                                                             },
+                                            "_isPhaseOpening":  true
+                                        },
+                                        {
+                                            "name":  "血刺突刺",
+                                            "type":  "attack",
+                                            "damage":  1.2,
+                                            "target":  "main",
+                                            "charge":  false,
+                                            "vfx":  "blood_spike"
+                                        },
+                                        {
+                                            "name":  "腐蚀血潮",
+                                            "type":  "attack",
+                                            "damage":  1.5,
+                                            "target":  "both",
+                                            "charge":  false,
+                                            "vfx":  "blood_tide"
+                                        },
+                                        {
+                                            "name":  "蓄力·嗜血吞噬",
+                                            "type":  "charge",
+                                            "damage":  3.1,
+                                            "target":  "main",
+                                            "charge":  true,
+                                            "vfx":  "blood_devour_charge"
+                                        }
+                                    ],
+                        "actionsPhase2":  [
+                                              {
+                                                  "name":  "宣言·暴君震怒",
+                                                  "type":  "buff",
+                                                  "damage":  0,
+                                                  "target":  "self",
+                                                  "charge":  false,
+                                                  "vfx":  "proclamation_tyrant",
+                                                  "_statusApply":  {
+                                                                       "statusId":  "atk_up",
+                                                                       "target":  "self",
+                                                                       "ratio":  0.32,
+                                                                       "turns":  3
+                                                                   },
+                                                  "_isPhaseOpening":  true
+                                              },
+                                              {
+                                                  "name":  "血腥撕裂",
+                                                  "type":  "attack",
+                                                  "damage":  1.6,
+                                                  "target":  "main",
+                                                  "charge":  false,
+                                                  "vfx":  "blood_tear"
+                                              },
+                                              {
+                                                  "name":  "末日血海",
+                                                  "type":  "attack",
+                                                  "damage":  1.8,
+                                                  "target":  "both",
+                                                  "charge":  false,
+                                                  "vfx":  "doom_blood_sea"
+                                              },
+                                              {
+                                                  "name":  "蓄力·终焉吞噬",
+                                                  "type":  "charge",
+                                                  "damage":  3.6,
+                                                  "target":  "both",
+                                                  "charge":  true,
+                                                  "vfx":  "final_blood_devour_charge"
+                                              }
+                                          ],
+                        "art":  {
+                                    "sprite":  "boss_p2_sprite",
+                                    "enemyId":  "enemy_red",
+                                    "color":  "#ff3050",
+                                    "paletteId":  "enemy_red",
+                                    "vfx":  "boss_aura_blood"
+                                }
+                    },
+                    {
+                        "id":  "boss_plane3",
+                        "name":  "终焉棘皇·湮灭",
+                        "type":  "boss",
+                        "plane":  3,
+                        "stage":  "boss",
+                        "isBoss":  true,
+                        "baseStats":  {
+                                          "hp":  5000,
+                                          "atk":  1000,
+                                          "spd":  120,
+                                          "toughness":  520,
+                                          "weakness":  [
+                                                           "dot"
+                                                       ],
+                                          "resist":  [
+                                                         "break"
+                                                     ],
+                                          "breakDef":  1.5,
+                                          "breakResist":  0.22,
+                                          "dotReceiveBonus":  0,
+                                          "avPushOnSpawn":  0,
+                                          "hpRegenPerTurn":  0
+                                      },
+                        "maxDotStack":  200,
+                        "actions":  [
+                                        {
+                                            "name":  "宣言·湮灭降临",
+                                            "type":  "buff",
+                                            "damage":  0,
+                                            "target":  "self",
+                                            "charge":  false,
+                                            "vfx":  "proclamation_annihilation",
+                                            "_statusApply":  {
+                                                                 "statusId":  "atk_up",
+                                                                 "target":  "self",
+                                                                 "ratio":  0.22,
+                                                                 "turns":  3
+                                                             },
+                                            "_isPhaseOpening":  true
+                                        },
+                                        {
+                                            "name":  "虚空血握",
+                                            "type":  "attack",
+                                            "damage":  1.3,
+                                            "target":  "main",
+                                            "charge":  false,
+                                            "vfx":  "void_blood_grasp"
+                                        },
+                                        {
+                                            "name":  "破碎棘雨",
+                                            "type":  "attack",
+                                            "damage":  1.6,
+                                            "target":  "both",
+                                            "charge":  false,
+                                            "vfx":  "shattered_thorn_rain"
+                                        },
+                                        {
+                                            "name":  "蓄力·崩灭奇点",
+                                            "type":  "charge",
+                                            "damage":  3.3,
+                                            "target":  "both",
+                                            "charge":  true,
+                                            "vfx":  "collapse_singularity_charge"
+                                        }
+                                    ],
+                        "actionsPhase2":  [
+                                              {
+                                                  "name":  "宣言·血红重塑",
+                                                  "type":  "buff",
+                                                  "damage":  0,
+                                                  "target":  "self",
+                                                  "charge":  false,
+                                                  "vfx":  "proclamation_blood_remake",
+                                                  "_statusApply":  {
+                                                                       "statusId":  "atk_up",
+                                                                       "target":  "self",
+                                                                       "ratio":  0.32,
+                                                                       "turns":  3
+                                                                   },
+                                                  "_isPhaseOpening":  true
+                                              },
+                                              {
+                                                  "name":  "混沌血撕",
+                                                  "type":  "attack",
+                                                  "damage":  1.7,
+                                                  "target":  "main",
+                                                  "charge":  false,
+                                                  "vfx":  "chaos_blood_tear"
+                                              },
+                                              {
+                                                  "name":  "终末棘暴",
+                                                  "type":  "attack",
+                                                  "damage":  1.9,
+                                                  "target":  "both",
+                                                  "charge":  false,
+                                                  "vfx":  "final_thorn_storm"
+                                              },
+                                              {
+                                                  "name":  "蓄力·湮灭织网",
+                                                  "type":  "charge",
+                                                  "damage":  3.9,
+                                                  "target":  "both",
+                                                  "charge":  true,
+                                                  "vfx":  "annihilation_weave_charge"
+                                              }
+                                          ],
+                        "actionsPhase3":  [
+                                              {
+                                                  "name":  "宣言·终末形态",
+                                                  "type":  "buff",
+                                                  "damage":  0,
+                                                  "target":  "self",
+                                                  "charge":  false,
+                                                  "vfx":  "proclamation_final_form",
+                                                  "_statusApply":  {
+                                                                       "statusId":  "atk_up",
+                                                                       "target":  "self",
+                                                                       "ratio":  0.42,
+                                                                       "turns":  99
+                                                                   },
+                                                  "_isPhaseOpening":  true
+                                              },
+                                              {
+                                                  "name":  "终末之触",
+                                                  "type":  "attack",
+                                                  "damage":  1.9,
+                                                  "target":  "main",
+                                                  "charge":  false,
+                                                  "vfx":  "final_blood_touch"
+                                              },
+                                              {
+                                                  "name":  "血晶崩坏",
+                                                  "type":  "attack",
+                                                  "damage":  2.3,
+                                                  "target":  "both",
+                                                  "charge":  false,
+                                                  "vfx":  "blood_crystal_collapse"
+                                              },
+                                              {
+                                                  "name":  "蓄力·万象湮灭",
+                                                  "type":  "charge",
+                                                  "damage":  4.6,
+                                                  "target":  "both",
+                                                  "charge":  true,
+                                                  "vfx":  "final_annihilation_charge"
+                                              }
+                                          ],
+                        "art":  {
+                                    "sprite":  "boss_p3_sprite",
+                                    "enemyId":  "enemy_red",
+                                    "color":  "#ff3050",
+                                    "paletteId":  "enemy_red",
+                                    "vfx":  "boss_aura_annihilation"
+                                }
+                    }
+                ]
+}
